@@ -18,7 +18,8 @@
 - 미 10년물은 1면 값을 쓰지 않는다. 기사마다 종가·장중이 섞여 한 선으로 이을 수 없어서다.
   미 재무부 일별 자료(세인트루이스 연은 FRED, DGS10)를 받아 쓴다. FRED는 하루 늦게 올라오므로
   토요일에 돌면 금요일 값이 없다. 그날만 재무부 사이트의 같은 자료(10년 만기 수익률)로 채우고 캡션에 밝힌다.
-  재무부 자료에도 없는 날만 휴장으로 본다.
+  재무부 자료에도 없는 날은, 그날 뉴욕 증시가 열렸으면(1면 S&P 500 등락이 있다) 고시 전으로 비우고
+  캡션에 밝힌다. 증시도 쉬었으면 휴장이다.
 - 브렌트유 계약 월물은 본문 "오늘의 숫자" 표에서 읽는다. 주중에 월물이 바뀌면(근월물 교체) 두 월물
   값을 잇지 않고 선을 끊는다. 바뀐 날의 1면 값과 등락(새 월물 기준)으로 새 월물의 전날 값을 셈해
   새 선을 거기서 시작하고, 캡션에 밝힌다. 그냥 이으면 오른 날이 내린 것처럼 그려진다(10/1 12월물 교체).
@@ -34,7 +35,7 @@ import official  # noqa: E402
 
 BLOG = Path(__file__).resolve().parent.parent / 'src' / 'content' / 'blog'
 DAYS = '월화수목금토일'
-ROWS = {'브렌트': 'brent', '원/달러': 'usdkrw', '코스피': 'kospi'}
+ROWS = {'브렌트': 'brent', '원/달러': 'usdkrw', '코스피': 'kospi', 'S&P 500': 'sp500'}
 
 
 def num(s):
@@ -54,7 +55,7 @@ def front_rows(d):
         key = ROWS.get(name)
         if key:
             rows[key] = (num(val), change or '')
-    month = re.search(r'^\|\s*브렌트[^|]*?\((\d+)월물\)', text, re.M)
+    month = re.search(r'^\|\s*브렌트[^|]*?\((\d+)월물[^)|]*\)', text, re.M)
     return rows, (month.group(1) if month else None)
 
 
@@ -105,6 +106,11 @@ def collect(monday):
             if d in late and tsy.get(d) is not None:
                 series['us10y'][i] = tsy[d]
                 series.setdefault('_tsy', []).append(d)
+        # 재무부 자료에도 없지만 뉴욕 증시가 열린 날(1면 S&P 500 등락이 있다)은 휴장이 아니라 고시 전이다
+        # (12/4 금요일 값이 토요일 조회 때 없어 '휴장'으로 적힐 뻔했다, 2026-12-05)
+        for i, d in enumerate(days):
+            if d in late and series['us10y'][i] is None and series['sp500'][i] is not None:
+                series.setdefault('_unpub', []).append(d)
     if series['us10y'][0] is None:
         before = [v for k, v in sorted(fred.items()) if k < days[0].isoformat() and v is not None]
         if before:
@@ -173,15 +179,19 @@ def main():
     month_note = (f'{months[0]}월물' if len(set(months)) == 1
                   else f'근월물(주중 {"→".join(sorted(set(months), key=months.index))}월물로 바뀜)')
     kr_gap = span(days, s['kospi'])         # 원/달러는 공휴일에도 열리니 국내 휴장은 코스피로 본다
-    us_gap = span(days, s['us10y'])
+    unpub = s.get('_unpub', [])
+    us_gap = span(days, [0 if d in unpub else v for d, v in zip(days, s['us10y'])])
     notes = []
     if kr_gap:
         notes.append(f'국내 증시는 {kr_gap} 휴장이었다')
     if us_gap:
         notes.append(f'미국은 {us_gap} 휴장이었다')
+    if unpub:
+        notes.append(f'미 10년물 {", ".join(f"{d.month}/{d.day}" for d in unpub)} 값은 조회 때 재무부 고시가 아직 없어 비웠다')
     fmt = {'us10y': lambda v: f'{v:.2f}%', 'brent': lambda v: f'{v:.2f}',
            'usdkrw': lambda v: f'{v:,.1f}', 'kospi': lambda v: f'{v:,.2f}'}
-    panels = [(n, fmt[k], s[k], base.get(k), roll if k == 'brent' else None) for n, k in
+    panels = [(n, fmt[k], s[k], base.get(k), roll if k == 'brent' else None,
+               '고시 전' if k == 'us10y' and unpub else None) for n, k in
               [('미 10년물 금리', 'us10y'), ('브렌트유 (달러)', 'brent'), ('원/달러 (원)', 'usdkrw'), ('코스피', 'kospi')]]
     if base:
         notes.append('기준일이 휴장이던 지표는 그 전 마지막 마감을 점선으로 그었다')

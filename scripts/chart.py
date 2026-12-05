@@ -178,6 +178,7 @@ def small_multiples(panels, labels, caption, alt, gap_note=''):
     svgs = []
     for name, fmt, vals, *rest in panels:
         roll = rest[1] if len(rest) > 1 else None
+        gap = (rest[2] if len(rest) > 2 and rest[2] else gap_note)   # 칸마다 빈 구간 이름을 따로 줄 수 있다(예: '고시 전')
         base = vals[0] if vals[0] is not None else (rest[0] if rest else None)
         known = ([v for v in vals if v is not None] + ([base] if base is not None else [])
                  + ([roll['from']] if roll else []))
@@ -227,14 +228,14 @@ def small_multiples(panels, labels, caption, alt, gap_note=''):
         if trailing:
             # 휴장으로 끊긴 선은 마지막 값을 점 위에 적고, 빈 구간 한가운데에 까닭을 적는다
             out.append(f'<text class="val" x="{x_of(il)}" y="{round(y_of(vl), 1) - 11}" text-anchor="middle">{fmt(vl)}</text>')
-            if gap_note:
+            if gap:
                 gx = round((x_of(il + 1) + x_of(len(vals) - 1)) / 2, 1)
-                out.append(f'<text class="note" x="{gx}" y="{round((top + bottom) / 2, 1)}" text-anchor="middle">{gap_note}</text>')
+                out.append(f'<text class="note" x="{gx}" y="{round((top + bottom) / 2, 1)}" text-anchor="middle">{gap}</text>')
         else:
             out.append(f'<text class="val" x="{x_of(il) + 8}" y="{round(y_of(vl), 1) + 4}">{fmt(vl)}</text>')
         # 화면 읽기 도구용: 칸마다 모든 값을 문장으로 (표를 대신한다)
         said = ', '.join(f'{labels[i]} {fmt(v)}' for i, v in pts)
-        label = f'{name}: {said}' + (f' ({gap_note})' if trailing and gap_note else '')
+        label = f'{name}: {said}' + (f' ({gap})' if trailing and gap else '')
         if roll:
             label += f' ({labels[roll["at"]]}부터 {roll["label"]}, 그 전날 {roll["label"]} {fmt(roll["from"])})'
         inner = '\n      '.join(out)
