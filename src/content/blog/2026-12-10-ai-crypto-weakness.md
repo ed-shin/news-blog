@@ -2,6 +2,10 @@
 title: "AI와 공개키 암호 약점 논란 — 11월 30일~12월 8일"
 description: "미 국가안보국(NSA)은 2일(현지) AI 회사들이 지금 쓰는 일부 암호의 보안에 영향을 주는 발견을 알려 왔다며 양자내성암호 전환을 즉시 앞당기라고 권고했고, 5일 Anthropic과 OpenAI는 각자 인터넷 암호 일부에서 수학적 약점을 찾았다고 함께 밝혔다. 어떤 암호인지는 어느 공식 발표에도 없고, 그사이 비트코인은 5일 40,906.74달러까지 내렸다. 정부와 회사가 밝힌 것, 전문가의 해석, 아직 공개되지 않은 것을 날짜순으로 나눠 적는다."
 pubDate: 2026-12-10
+updatedDate: 2026-12-10
+corrections:
+  - date: 2026-12-10
+    text: "2일 양자내성 전환 공동성명을 낸 회사를 메타를 넣어 9곳으로 썼으나, 2일 발표 때 서명사는 8곳이었고 메타는 그 뒤 성명 페이지에 더해졌다. 8곳으로 고치고 메타가 더해진 사실을 따로 적었다."
 tags: ["기획", "테크", "시장"]
 searchTitle: "AI 암호 약점 논란 정리 — NSA 권고, 타원곡선 P-256, 비트코인 급락 | 견문록"
 period: { from: 2026-11-30, to: 2026-12-08 }
@@ -22,7 +26,7 @@ highlights:
 | 날짜(현지) | 무슨 일 | 근거 |
 |---|---|---|
 | 11/30 | CIRG, Anthropic의 격자 암호 결과가 현재 NIST 표준을 깨는 데는 크게 못 미친다고 평가. 같은 날 디인포메이션, OpenAI의 암호 연구 중단 보도 | [CIRG](https://cirg.org/statements/1/), [The Block](https://www.theblock.co/news/regulation/2026-12-06-nsa-weighs-restrictions-on-ai-powered-cryptography-research-as-google-openai-and-anthropic-pause-work-reuters-450823) |
-| 12/2 | NSA 양자내성암호 전환 권고, NSA·CISA·국가사이버국장실 공동 성명, 9개 회사 지지 성명. 발소르다, 256비트 타원곡선이 약해졌을 가능성 제기 | [Breaking Defense](https://breakingdefense.com/2026/12/nsa-urges-immediate-shift-to-post-quantum-encryption-for-national-security-systems/), [CISA](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities), [OpenAI 게시 성명](https://openai.com/index/joint-statement-post-quantum-cryptography/), [발소르다](https://words.filippo.io/nsa-advisory/) |
+| 12/2 | NSA 양자내성암호 전환 권고, NSA·CISA·국가사이버국장실 공동 성명, 8개 회사 지지 성명. 발소르다, 256비트 타원곡선이 약해졌을 가능성 제기 | [Breaking Defense](https://breakingdefense.com/2026/12/nsa-urges-immediate-shift-to-post-quantum-encryption-for-national-security-systems/), [CISA](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities), [OpenAI 게시 성명](https://openai.com/index/joint-statement-post-quantum-cryptography/), [발소르다](https://words.filippo.io/nsa-advisory/) |
 | 12/3 | NIST 성명. 구글, 크롬의 P-256 인증기관 키 신뢰 중단 일정 발표. 클라우드플레어 전환 목표 2027년으로. OpenSSH 소스에 기본 키를 P-384로 바꾸는 커밋. 슈나이어 글. 비트코인 장중 14% 넘게 하락 | [NIST](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security), [구글](https://blog.google/security/keeping-https-connections-safe-in-chrome/), [클라우드플레어](https://blog.cloudflare.com/project-quantum-leap/), [GitHub](https://github.com/openssh/openssh-portable/commit/5b63da24d393ec5f08ec4371e09b692fc86587a8), [슈나이어](https://www.schneier.com/blog/archives/2026/12/nsa-urging-transition-to-post-quantum-cryptography.html), [서울경제](https://m.sedaily.com/article/20122623) |
 | 12/4 | 비트코인 2024년 8월 이후 처음 5만 달러 아래 | [스트레이트뉴스](https://www.straightnews.co.kr/news/articleView.html?idxno=317008) |
 | 12/5 | Anthropic·OpenAI 공동성명. 비트코인 저점 40,906.74달러. 수학자 존 D. 쿡, 타원곡선 보안이 낮아졌다는 추측 소개 | [공동성명](https://www.anthropic.com/news/joint-statement-cryptography), [CNBC](https://www.cnbc.com/2026/12/05/bitcoin-ai-encryption-quantum-risk.html), [쿡](https://www.johndcook.com/blog/2026/12/05/dlp-attack/) |
@@ -58,7 +62,7 @@ highlights:
 
 ## 업계의 일정
 
-**공식 발표가 약점의 내용을 밝히지 않은 사이, 몇몇 회사는 날짜를 내놨다.** 2일 아마존·Anthropic·애플·클라우드플레어·구글·메타·마이크로소프트·OpenAI·오라클 9곳은 [OpenAI가 게시한 성명](https://openai.com/index/joint-statement-post-quantum-cryptography/)에서 NIST 양자내성 표준으로 가능한 한 빨리 옮기라는 정부 지침을 지지한다고 했고, 구체적인 일정은 적지 않았다.
+**공식 발표가 약점의 내용을 밝히지 않은 사이, 몇몇 회사는 날짜를 내놨다.** 2일 아마존·Anthropic·애플·클라우드플레어·구글·마이크로소프트·OpenAI·오라클 8곳은 [OpenAI가 게시한 성명](https://openai.com/index/joint-statement-post-quantum-cryptography/)에서 NIST 양자내성 표준으로 가능한 한 빨리 옮기라는 정부 지침을 지지한다고 했고, 구체적인 일정은 적지 않았다. 지금 성명 페이지에는 메타가 더해져 9곳이 올라 있다.
 
 - 3일(현지) [구글](https://blog.google/security/keeping-https-connections-safe-in-chrome/)은 2027년 3월 15일부터 크롬이 ECDSA P-256을 쓰는 인증기관(CA) 키를 믿지 않을 계획이라고 밝혔다. 사이트 운영자에게는 서버 키도 P-256에서 옮기고 하이브리드 ML-KEM 키 합의를 쓰라고 했으며, 글에 AI나 NSA 이야기는 없었다.
 - 같은 3일 [클라우드플레어](https://blog.cloudflare.com/project-quantum-leap/)는 모든 제품과 내부 인프라의 양자내성 전환 목표를 2029년에서 2027년으로 앞당겼고, AI로 빨라진 연구가 더 서둘러야 할 이유를 줬다고 했다.
@@ -119,7 +123,7 @@ highlights:
 ## 출처
 
 - 정부·표준 기구: [NSA 권고(Breaking Defense 보도)](https://breakingdefense.com/2026/12/nsa-urges-immediate-shift-to-post-quantum-encryption-for-national-security-systems/), [NSA·CISA·국가사이버국장실 공동 성명](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities), [NIST 성명](https://www.nist.gov/pqc/nist-statement-implications-recent-research-cryptographic-security), [NIST 전환 지침 발표](https://www.nist.gov/news-events/news/2026/10/nist-report-provides-guidelines-transition-post-quantum-cryptography), [CIRG 성명](https://cirg.org/statements/1/)
-- 회사 발표: [Anthropic·OpenAI 공동성명](https://www.anthropic.com/news/joint-statement-cryptography), [9개 회사 양자내성 성명](https://openai.com/index/joint-statement-post-quantum-cryptography/), [구글 크롬](https://blog.google/security/keeping-https-connections-safe-in-chrome/), [클라우드플레어](https://blog.cloudflare.com/project-quantum-leap/), [OpenSSH 커밋](https://github.com/openssh/openssh-portable/commit/5b63da24d393ec5f08ec4371e09b692fc86587a8)
+- 회사 발표: [Anthropic·OpenAI 공동성명](https://www.anthropic.com/news/joint-statement-cryptography), [양자내성 전환 공동성명](https://openai.com/index/joint-statement-post-quantum-cryptography/), [구글 크롬](https://blog.google/security/keeping-https-connections-safe-in-chrome/), [클라우드플레어](https://blog.cloudflare.com/project-quantum-leap/), [OpenSSH 커밋](https://github.com/openssh/openssh-portable/commit/5b63da24d393ec5f08ec4371e09b692fc86587a8)
 - 전문가 글: [필리포 발소르다](https://words.filippo.io/nsa-advisory/), [브루스 슈나이어](https://www.schneier.com/blog/archives/2026/12/nsa-urging-transition-to-post-quantum-cryptography.html), [존 D. 쿡](https://www.johndcook.com/blog/2026/12/05/dlp-attack/)
 - 보도: [벤처비트](https://venturebeat.com/security/nsa-cites-ai-discoveries-in-encryption-warning-as-a-cryptographer-says-the-threat-may-not-require-quantum-computers), [알자지라 올트먼](https://www.aljazeera.com/economy/2026/12/7/openai-ceo-sam-altman-says-humanity-on-the-eve-of-the-singularity), [The Block 로이터 전재](https://www.theblock.co/news/regulation/2026-12-06-nsa-weighs-restrictions-on-ai-powered-cryptography-research-as-google-openai-and-anthropic-pause-work-reuters-450823), [The Block NYT 보도](https://theblock.co/news/web3/2026-12-08-anthropic-openai-weakness-elliptic-curve-cryptography-nyt-451185), [필라델피아 인콰이어러 NYT 전재](https://www.inquirer.com/news/nation-world/ai-national-security-break-encryption-elliptic-curve-cryptography-anthropic-openai-china-20261208.html), [UPI](https://www.upi.com/Top_News/US/2026/12/08/nsa-ai-foreign-intelligence-threats/8281796756428), [코인데스크](https://www.coindesk.com/tech/2026/12/03/u-s-says-ai-discoveries-affect-cryptography-in-use-is-bitcoin-s-math-at-risk)
 - 시장: [서울경제](https://m.sedaily.com/article/20122623), [MTN](https://news.mtn.co.kr/article/2026120406350363738), [스트레이트뉴스](https://www.straightnews.co.kr/news/articleView.html?idxno=317008), [CNBC](https://www.cnbc.com/2026/12/05/bitcoin-ai-encryption-quantum-risk.html)
