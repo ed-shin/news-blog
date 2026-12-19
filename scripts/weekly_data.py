@@ -96,8 +96,12 @@ def collect(monday):
             before = [v for d, v in sorted(obs.items()) if d < days[0]]
             if before:
                 base[k] = before[-1]
-    fred = {d.isoformat(): v for d, v in
-            official.fred('DGS10', days[0] - timedelta(days=10), days[-1]).items()}
+    try:
+        fred = {d.isoformat(): v for d, v in
+                official.fred('DGS10', days[0] - timedelta(days=10), days[-1]).items()}
+    except Exception as e:                  # FRED가 막히면(2026-12-19 클라우드 루틴에서 403) 모든 날을 재무부 자료로 채운다
+        print(f'주의: FRED DGS10을 읽지 못해 미 재무부 자료를 쓴다({e})', file=sys.stderr)
+        fred = {}
     series['us10y'] = [fred.get(d.isoformat()) for d in days]
     late = [d for d, v in zip(days, series['us10y']) if v is None and d.isoformat() > max(fred, default='')]
     if late:                                # FRED에 아직 안 올라온 날 → 재무부 자료로 채운다
@@ -163,7 +167,7 @@ def main():
             print(f'{name:8}' + '  '.join(f'{("—" if v is None else f"{v:,.2f}"):>9}' for v in s[key]))
         print(f'브렌트 월물: {sorted(set(months))}')
         for d in s.get('_tsy', []):
-            print(f'미 10년물 {d.month}/{d.day}: FRED에 아직 없어 재무부 사이트 자료로 채웠다')
+            print(f'미 10년물 {d.month}/{d.day}: FRED에 없어 재무부 사이트 자료로 채웠다')
         if roll:
             print(f'근월물 교체: {labels[roll["at"]]}부터 {roll["label"]}. 선을 끊고, '
                   f'{labels[roll["at"] - 1]} {roll["label"]} 값 {roll["from"]:,.2f}(그날 값과 등락으로 셈)에서 새 선을 시작한다')
@@ -204,8 +208,11 @@ def main():
     tsy = s.get('_tsy', [])
     tsy_note = (f', {", ".join(f"{d.month}/{d.day}" for d in tsy)} 값은 FRED에 아직 없어 재무부 사이트'
                 if tsy else '')
+    src10 = '세인트루이스 연은 FRED' + tsy_note
+    if len(tsy) == len(days):               # FRED를 못 읽어 모두 재무부 사이트에서 받은 주
+        src10 = '재무부 사이트'
     caption = (f'{period} 네 지표. 점선은 지난주 금요일({fri.month}/{fri.day}) 값이다. '
-               f'칸마다 축이 따로다. 미 10년물은 미 재무부 일별 자료(세인트루이스 연은 FRED{tsy_note}, '
+               f'칸마다 축이 따로다. 미 10년물은 미 재무부 일별 자료({src10}, '
                f'{today.year}년 {today.month}월 {today.day}일 조회), 브렌트유는 {month_note} 정산가, '
                f'원/달러는 서울 외환시장 오후 3시 30분 종가, 코스피는 종가(둘 다 한국은행 경제통계시스템)다.'
                + (' ' + '. '.join(notes) + '.' if notes else ''))
