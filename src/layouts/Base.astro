@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { getGuides, cornerUrl, CORNER } from '../lib/travel';
 
 interface Props {
   title?: string;
@@ -22,9 +23,14 @@ interface Props {
   image?: { path: string; alt: string };
   // 제호를 이 페이지의 h1로 쓴다(홈). 이름으로 찾아온 사람과 검색엔진에 사이트 이름을 먼저 보인다
   brandHeading?: boolean;
+  // 영어로 쓴 여행 코너 페이지. 제호·바닥글·메타 정보가 영어로 바뀐다
+  lang?: 'ko' | 'en';
 }
 
-const { title, fullTitle, description = '견문록 — 보고 들은 것을 기록하는 블로그', ogType = 'website', jsonLd, corner, active, crumb: crumbProp, noindex = false, image, brandHeading = false } = Astro.props;
+const { title, fullTitle, description = '견문록 — 보고 들은 것을 기록하는 블로그', ogType = 'website', jsonLd, corner, active, crumb: crumbProp, noindex = false, image, brandHeading = false, lang = 'ko' } = Astro.props;
+const en = lang === 'en';
+// 공개된 여행 글이 있을 때만 한국어 바닥글에 코너 링크를 둔다
+const hasGuides = (await getGuides()).length > 0;
 const siteTitle = '견문록';
 const pageTitle = fullTitle ?? (title ? `${title} — ${siteTitle}` : siteTitle);
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -50,7 +56,7 @@ const nav = corner === 'jogan'
 const crumb = crumbProp ?? (corner === 'jogan' ? nav.find((item) => item.key === active)?.label : undefined);
 ---
 <!doctype html>
-<html lang="ko">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -63,8 +69,8 @@ const crumb = crumbProp ?? (corner === 'jogan' ? nav.find((item) => item.key ===
     <!-- 색인하는 페이지는 검색·디스커버에서 대표 이미지를 크게 보여도 된다고 알린다(디스커버 큰 카드의 조건) -->
     <meta name="robots" content={noindex ? 'noindex, follow' : 'max-image-preview:large'} />
     <meta property="og:type" content={ogType} />
-    <meta property="og:site_name" content={siteTitle} />
-    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:site_name" content={en ? CORNER : siteTitle} />
+    <meta property="og:locale" content={en ? 'en_US' : 'ko_KR'} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -77,7 +83,7 @@ const crumb = crumbProp ?? (corner === 'jogan' ? nav.find((item) => item.key ===
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={ogImageAlt} />
-    <link rel="alternate" type="application/rss+xml" title={siteTitle} href="/rss.xml" />
+    {!en && <link rel="alternate" type="application/rss+xml" title={siteTitle} href="/rss.xml" />}
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     <!-- 파비콘(2026-10-21). 네이버는 shortcut icon을 먼저 보고 절대 주소를 쓰라고 한다. 구글은 48px보다 큰 아이콘을 권하고
          SVG는 쓰지 않으며(구글 뉴스 로고로도 쓴다), shortcut icon과 icon 가운데 어느 것을 고를지는 정해져 있지 않다.
@@ -93,7 +99,9 @@ const crumb = crumbProp ?? (corner === 'jogan' ? nav.find((item) => item.key ===
   <body>
     <div class="wrap">
       <header class="site">
-        {corner === 'jogan' ? (
+        {en ? (
+          <div class="brand"><a class="name" href={cornerUrl(lang)}>{CORNER}<i>.</i></a></div>
+        ) : corner === 'jogan' ? (
           <div class="brand">
             <a class="parent" href="/">견문록</a>
             <span class="sep" aria-hidden="true">›</span>
@@ -110,20 +118,29 @@ const crumb = crumbProp ?? (corner === 'jogan' ? nav.find((item) => item.key ===
             ? <h1 class="brand"><a class="name" href="/">견문록</a></h1>
             : <div class="brand"><a class="name" href="/">견문록</a></div>
         )}
-        <nav aria-label="주요 메뉴">
+        {!en && <nav aria-label="주요 메뉴">
           {nav.map((item) => (
             <a href={item.href} aria-current={item.key === active ? 'page' : undefined}>{item.label}</a>
           ))}
-        </nav>
+        </nav>}
       </header>
       <main>
         <slot />
       </main>
+      {en ? (
+      <footer class="site-foot">
+        <p>{CORNER} is the English corner of <a href="/" lang="ko">견문록</a> (Gyeonmunrok), a Korean-language news journal.</p>
+        <p class="links">
+          <a href="https://github.com/ed-shin/news-blog/issues" target="_blank" rel="noopener noreferrer">Report a mistake</a> ·
+          Edited by <a href="https://github.com/ed-shin" target="_blank" rel="noopener noreferrer">barney</a>
+        </p>
+      </footer>
+      ) : (
       <footer class="site-foot">
         <p class="links">
           <a href="/">견문록</a> · <a href="/jogan/about/">조간 소개</a> · <a href="/jogan/corrections/">정정 기록</a> ·
           <a href="/rss.xml">RSS</a> ·
-          <a href="https://github.com/ed-shin/news-blog" target="_blank" rel="noopener noreferrer">저장소</a>
+          <a href="https://github.com/ed-shin/news-blog" target="_blank" rel="noopener noreferrer">저장소</a>{hasGuides && <Fragment> · <a href={cornerUrl('en')} lang="en" hreflang="en">{CORNER}</a></Fragment>}
         </p>
         <p class="credit">
           <span class="k">편집</span>
@@ -131,6 +148,7 @@ const crumb = crumbProp ?? (corner === 'jogan' ? nav.find((item) => item.key ===
         </p>
         <p class="note">이 블로그의 모든 내용은 정보 제공 목적이며 투자 권유가 아닙니다.</p>
       </footer>
+      )}
     </div>
   </body>
 </html>

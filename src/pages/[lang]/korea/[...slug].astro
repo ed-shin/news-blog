@@ -1,0 +1,104 @@
+---
+// 여행 코너 글 한 편. 모음 글과 식당별 글이 같은 틀을 쓴다
+import Base from '../../../layouts/Base.astro';
+import { render } from 'astro:content';
+import { ogImagePath, isoDate } from '../../../lib/posts';
+import { getGuides, guideUrl, cornerUrl, langOf, isRoundup, roundupOf, placesIn, splitTitle, fmtDate, CORNER, type Guide } from '../../../lib/travel';
+
+export async function getStaticPaths() {
+  const all = await getGuides();
+  return all.map((guide) => {
+    const lang = langOf(guide);
+    return {
+      params: { lang, slug: guideUrl(guide).slice(cornerUrl(lang).length, -1) },
+      props: { guide, roundup: roundupOf(guide, all), places: isRoundup(guide) ? placesIn(guide, all).length : 0 },
+    };
+  });
+}
+
+const { guide, roundup, places } = Astro.props as { guide: Guide; roundup?: Guide; places: number };
+const { Content } = await render(guide);
+const lang = langOf(guide) as 'en';
+const d = guide.data;
+const parent = isRoundup(guide) ? undefined : roundup;
+const pageUrl = new URL(guideUrl(guide), Astro.site).href;
+const image = { path: ogImagePath(guideUrl(guide)), alt: d.title };
+const crumbs = [
+  { name: CORNER, url: cornerUrl(lang) },
+  ...(parent ? [{ name: splitTitle(parent.data.title).head, url: guideUrl(parent) }] : []),
+  { name: splitTitle(d.title).head, url: guideUrl(guide) },
+];
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: d.title,
+    description: d.description,
+    inLanguage: lang,
+    datePublished: isoDate(d.pubDate),
+    dateModified: isoDate(d.updatedDate ?? d.pubDate),
+    mainEntityOfPage: pageUrl,
+    url: pageUrl,
+    image: new URL(image.path, Astro.site).href,
+    author: { '@type': 'Person', name: 'barney', url: 'https://github.com/ed-shin' },
+    publisher: { '@type': 'Organization', name: '견문록', url: new URL('/', Astro.site).href },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.url, Astro.site).href })),
+  },
+];
+---
+<Base lang={lang} fullTitle={d.title} description={d.description} ogType="article" image={image} jsonLd={jsonLd}>
+  <article class="post guide">
+    <header class="post-head">
+      <p class="blabel">
+        {parent && <a class="up-link" href={guideUrl(parent)}>← {splitTitle(parent.data.title).head}</a>}
+        <span class="dl">{d.area}{places > 0 && ` · ${places} places`}</span>
+      </p>
+      <h1>{d.title}</h1>
+      <p class="byline"><span>Last checked <time datetime={isoDate(d.checked)}>{fmtDate(d.checked)}</time></span></p>
+    </header>
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    {d.corrections && d.corrections.length > 0 && (
+      <section class="corrections">
+        <p class="ct">Corrections</p>
+        <ul>
+          {d.corrections.map((c) => <li><time datetime={isoDate(c.date)}>{fmtDate(c.date)}</time><span>{c.text}</span></li>)}
+        </ul>
+      </section>
+    )}
+
+    <footer class="post-foot">
+      <p class="disclaimer">
+        Menus, hours and booking rules were last checked on {fmtDate(d.checked)}. We recheck this {parent ? 'guide' : 'list'} every 90 days.
+        If something has changed, <a href="https://github.com/ed-shin/news-blog/issues" target="_blank" rel="noopener noreferrer">tell us</a> and we will correct it openly.
+      </p>
+      <a class="back" href={parent ? guideUrl(parent) : cornerUrl(lang)}>← {parent ? 'Back to the full list' : CORNER}</a>
+    </footer>
+  </article>
+</Base>
+
+<style>
+  .up-link { font-weight: 700; color: var(--accent); }
+  .up-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .post-head h1 { font-size: clamp(1.6rem, 3.4vw, 2.1rem); }
+  .post-head .byline { margin: 0; }
+  .disclaimer a { text-decoration: underline; text-underline-offset: 3px; }
+
+  /* 영어 본문: 방송 이름 같은 *기울임*은 기울임으로 보이고, 표 첫 칸(식당 이름)은 줄을 바꾼다 */
+  /* 코너 안의 다른 글로 가는 링크는 금색으로, 회색인 출처 링크와 구분한다 */
+  .prose :global(a[href^='/']) { font-weight: 600; color: var(--accent); text-decoration-color: currentColor; }
+  .prose :global(em) { font-style: italic; font-weight: inherit; }
+  .prose :global(figure) { margin: 1.8em 0; }
+  .prose :global(figure img) { display: block; width: 100%; height: auto; }
+  .prose :global(figcaption) { margin-top: 10px; font-size: 0.85rem; line-height: 1.6; color: var(--muted); }
+  /* 휴대폰에서 네 번째 칸이 살짝 보여 옆으로 밀 수 있음을 알린다 */
+  .prose :global(tbody td) { min-width: 94px; }
+  .prose :global(tbody td:first-child) { white-space: normal; }
+</style>

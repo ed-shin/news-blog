@@ -220,6 +220,30 @@ function rehypeTermLinks() {
   };
 }
 
+// 여행 코너 글(src/content/travel) 후처리.
+// 사진 바로 아래 *설명* 한 줄을 <figure>·<figcaption>으로 묶고, 제목 끝의 {#booking}을 고정 id로 바꾼다
+function rehypeGuide() {
+  return (tree, file) => {
+    if (!String(file?.path ?? file?.history?.[0] ?? '').includes('/content/travel/')) return;
+    let first = true;   // 첫 사진은 화면에 바로 보이므로 늦게 불러오지 않는다
+    tree.children = tree.children.map((node) => {
+      if (node.type !== 'element') return node;
+      const last = node.children.at(-1);
+      if (/^h[23]$/.test(node.tagName) && last?.type === 'text') {
+        const id = last.value.match(/\s*\{#([a-z-]+)\}$/);
+        if (id) { last.value = last.value.slice(0, id.index); node.properties = { ...node.properties, id: id[1] }; }
+      }
+      const parts = node.children.filter((c) => !(c.type === 'text' && !c.value.trim()));
+      if (node.tagName === 'p' && parts[0]?.tagName === 'img' && parts.length <= 2 && (!parts[1] || parts[1].tagName === 'em')) {
+        if (first) { parts[0].properties = { ...parts[0].properties, loading: 'eager' }; first = false; }
+        return { type: 'element', tagName: 'figure', properties: {}, children: [parts[0],
+          ...(parts[1] ? [{ type: 'element', tagName: 'figcaption', properties: {}, children: parts[1].children }] : [])] };
+      }
+      return node;
+    });
+  };
+}
+
 // 사이트맵의 lastmod — 글 파일에서 발행일(수정일이 있으면 수정일)을 읽어 주소별로 모은다.
 // 검색엔진이 사이트맵만 보고도 무엇이 새로 생겼는지 알 수 있게 하는 값이다.
 // 주소 규칙은 src/lib/posts.ts의 postUrl과 같게 유지해야 한다. 어긋나면 그 글만 lastmod 없이 나간다.
@@ -260,6 +284,16 @@ function postLastmod() {
     }
     map.set(`/jogan/terms/${t.slug}/`, last);
   }
+  // 여행 코너. 주소 규칙은 src/lib/travel.ts의 guideUrl과 같게 유지한다
+  let travel = [];
+  try { travel = readdirSync('src/content/travel', { recursive: true }).filter((f) => f.endsWith('.md')); } catch { /* 글이 없다 */ }
+  for (const name of travel) {
+    const fm = readFileSync(join('src/content/travel', name), 'utf8').split('---')[1] ?? '';
+    const last = ['updatedDate', 'checked', 'pubDate'].map((k) => fm.match(new RegExp(`^${k}:\\s*(\\S+)`, 'm'))?.[1] ?? '').sort().at(-1);
+    const [lang, ...rest] = name.replace(/(\/?index)?\.md$/, '').split('/');
+    map.set(`/${lang}/korea/${rest.join('/')}/`, last);
+    if (last > (map.get(`/${lang}/korea/`) ?? '')) map.set(`/${lang}/korea/`, last);
+  }
   return map;
 }
 
@@ -267,6 +301,7 @@ const lastmod = postLastmod();
 
 export default defineConfig({
   site: 'https://gyeonmunrok.com',
+  image: { service: { entrypoint: './src/lib/image-service.mjs' } },
   integrations: [
     sitemap({
       // 날짜별 1면(/jogan/today/날짜/)은 같은 날 일일 글과 내용이 겹쳐
@@ -283,6 +318,6 @@ export default defineConfig({
     // "3.50~3.75%"처럼 범위에 쓰는 물결표가 취소선이 되지 않도록 ~~두 개~~만 취소선으로 인정
     gfm: false,
     remarkPlugins: [[remarkGfm, { singleTilde: false }]],
-    rehypePlugins: [rehypeEditorial, rehypeTermLinks],
+    rehypePlugins: [rehypeEditorial, rehypeTermLinks, rehypeGuide],
   },
 });

@@ -3,7 +3,8 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { getJoganPosts, postUrl, ogImagePath } from '../../lib/posts';
 import { getTerms, termUrl } from '../../lib/terms';
-import { postCard, termCard, renderCard } from '../../lib/og';
+import { getGuides, guideUrl } from '../../lib/travel';
+import { postCard, termCard, guideCard, renderCard } from '../../lib/og';
 
 export const getStaticPaths: GetStaticPaths = async () => {
   const slug = (pagePath: string) => ogImagePath(pagePath).replace(/^\/og\//, '').replace(/\.png$/, '');
@@ -12,7 +13,8 @@ export const getStaticPaths: GetStaticPaths = async () => {
     return card ? [{ params: { slug: slug(postUrl(post)) }, props: { card } }] : [];
   });
   const terms = (await getTerms()).map((term) => ({ params: { slug: slug(termUrl(term)) }, props: { card: termCard(term) } }));
-  return [...posts, ...terms];
+  const guides = (await getGuides()).map((guide) => ({ params: { slug: slug(guideUrl(guide)) }, props: { card: guideCard(guide) } }));
+  return [...posts, ...terms, ...guides];
 };
 
 export const GET: APIRoute = async ({ props }) => {

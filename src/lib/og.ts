@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { kindOf, headlineOf, type Post } from './posts';
 import type { Term } from './terms';
+import { CORNER, TOPICS, splitTitle, type Guide } from './travel';
 
 // 빌드는 저장소 맨 위에서 돈다. 번들된 파일 기준 상대 경로는 빌드 결과 위치에 따라 달라져 쓰지 않는다
 const FONT_DIR = join(process.cwd(), 'src/assets/og-fonts');
@@ -27,7 +28,7 @@ const C = { bg: '#f8f7f4', glow: '#f1ede5', text: '#181b20', bright: '#181b20', 
 const CARD_MARKETS = ['코스피', '원/달러', '미 10년물', '브렌트'];
 
 type Stat = { label: string; value: string; change?: string; note?: string };
-type Card = { kind: string; when: string; headline: string; sub?: string; stats?: Stat[]; asOf?: string; term?: boolean };
+type Card = { kind: string; when: string; headline: string; sub?: string; stats?: Stat[]; asOf?: string; term?: boolean; en?: boolean };
 
 type Node = { type: string; props: Record<string, unknown> };
 const box = (style: Record<string, unknown>, ...children: (Node | null | undefined)[]): Node =>
@@ -55,12 +56,12 @@ function headlineSize(s: string, term?: boolean) {
   return n <= 22 ? 70 : n <= 32 ? 62 : n <= 44 ? 56 : n <= 56 ? 50 : 46;
 }
 
-function layout({ kind, when, headline, sub, stats, asOf, term }: Card): Node {
+function layout({ kind, when, headline, sub, stats, asOf, term, en }: Card): Node {
   const top = box({ justifyContent: 'space-between', alignItems: 'center' },
     box({ alignItems: 'center', gap: 16 },
       { type: 'img', props: { src: ICON, width: 52, height: 52, style: { borderRadius: 12 } } },
       box({ alignItems: 'baseline', fontFamily: 'Hahmlet', fontWeight: 800, fontSize: 30, color: C.text, letterSpacing: 1 },
-        text({}, '견문록'), text({ color: C.muted, margin: '0 10px' }, '›'), text({}, '조간'), text({ color: C.accent }, '.'))),
+        ...(en ? [text({}, CORNER)] : [text({}, '견문록'), text({ color: C.muted, margin: '0 10px' }, '›'), text({}, '조간')]), text({ color: C.accent }, '.'))),
     box({ alignItems: 'baseline', gap: 14, fontFamily: 'Pretendard' },
       text({ fontWeight: 700, fontSize: 26, color: C.accent, letterSpacing: 1 }, kind),
       text({ fontWeight: 600, fontSize: 26, color: C.muted }, when)));
@@ -82,7 +83,7 @@ function layout({ kind, when, headline, sub, stats, asOf, term }: Card): Node {
             text({ fontWeight: 700, fontSize: valueSize(s.value, stats.length), color: C.text, letterSpacing: -0.3, whiteSpace: 'nowrap' }, s.value),
             s.change ? text({ fontWeight: 700, fontSize: 22, color: tone(s.change) }, s.change.replace(/^-/, '−')) : null,
             s.note ? text({ fontWeight: 500, fontSize: 20, color: C.muted, ...oneLine }, s.note) : null))))
-    : box({ justifyContent: 'flex-end', fontFamily: 'Pretendard', fontWeight: 600, fontSize: 22, color: C.muted }, text({}, 'gyeonmunrok.com/jogan/terms'));
+    : box({ justifyContent: 'flex-end', fontFamily: 'Pretendard', fontWeight: 600, fontSize: 22, color: C.muted }, text({}, en ? 'gyeonmunrok.com/en/korea' : 'gyeonmunrok.com/jogan/terms'));
 
   return box({ width: 1200, height: 630, flexDirection: 'column', padding: '52px 68px 50px', gap: 20,
     backgroundColor: C.bg, backgroundImage: `radial-gradient(900px 420px at 18% -12%, ${C.glow} 0%, ${C.bg} 62%)` },
@@ -138,6 +139,12 @@ export function termCard(term: Term): Card {
   const sentences = term.data.description.split(/(?<=[.?!])\s+/);
   const two = sentences.slice(0, 2).join(' ');
   return { kind: '용어', when: term.data.category, headline: term.data.name, sub: [...two].length <= 90 ? two : sentences[0], term: true };
+}
+
+// 여행 코너(영어). 제목을 "이름: 설명"으로 나눠 이름을 크게 싣는다
+export function guideCard(guide: Guide): Card {
+  const { head, tail } = splitTitle(guide.data.title);
+  return { kind: TOPICS[guide.data.topic].label, when: guide.data.area, headline: head, sub: tail, en: true };
 }
 
 export async function renderCard(card: Card) {

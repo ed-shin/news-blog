@@ -23,6 +23,10 @@ def url_of(path):
     """글 파일 → 공개 주소. 종류 태그(일일·주간·기획)에 따라 나뉜다."""
     if '/content/terms/' in str(Path(path).resolve()):
         return f'https://{HOST}/jogan/terms/{Path(path).stem}/'
+    if '/content/travel/' in str(Path(path).resolve()):
+        # src/lib/travel.ts의 guideUrl과 같은 규칙. en/묶음/index.md → /en/korea/묶음/
+        lang, *rest = str(Path(path).resolve()).split('/content/travel/')[1][:-len('.md')].split('/')
+        return f'https://{HOST}/{lang}/korea/' + ''.join(f'{r}/' for r in rest if r != 'index')
     text = Path(path).read_text(encoding='utf-8')
     fm = text.split('---')[1]
     slug = Path(path).stem
@@ -48,7 +52,8 @@ def main():
         sys.exit(2)
     urls = [a if a.startswith('http') else url_of(a) for a in args]
     # 새 글이 올라오면 함께 바뀌는 목록 페이지도 알린다
-    for extra in ('/', '/jogan/', '/jogan/all/', '/jogan/flow/', '/jogan/terms/'):
+    travel = all('/korea/' in u for u in urls)
+    for extra in ('/en/korea/',) if travel else ('/', '/jogan/', '/jogan/all/', '/jogan/flow/', '/jogan/terms/'):
         u = f'https://{HOST}{extra}'
         if u not in urls:
             urls.append(u)

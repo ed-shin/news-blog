@@ -1,5 +1,6 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { readdirSync, readFileSync } from 'node:fs';
 
 // 조간 1면 데이터. 일일 글에만 둔다. 등락(change)은 부호를 붙여 적는다: "+1.37%", "-2.69%", "+0.25%p"
 const front = z.object({
@@ -72,4 +73,28 @@ const terms = defineCollection({
   }),
 });
 
-export const collections = { blog, terms };
+// 여행 코너(외국인용, /en/korea/). 주소 규칙은 src/lib/travel.ts
+// draft: true인 글은 개발 서버에서만 보인다. 빌드 결과로 확인할 때는 SHOW_DRAFTS=1 npm run build.
+// 초안은 파일을 읽지 않게 뺀다. 읽은 뒤에 거르면 초안에만 쓴 사진 원본이 배포본(_astro)에 섞여 나간다
+const TRAVEL_DIR = './src/content/travel';
+const showDrafts = import.meta.env.DEV || process.env.SHOW_DRAFTS === '1';
+const travelDrafts = showDrafts ? [] : readdirSync(TRAVEL_DIR, { recursive: true, encoding: 'utf8' })
+  .filter((f) => f.endsWith('.md') && /^draft:\s*true\s*$/m.test(readFileSync(`${TRAVEL_DIR}/${f}`, 'utf8').split('---')[1] ?? ''));
+const travel = defineCollection({
+  loader: glob({ pattern: ['**/*.md', ...travelDrafts.map((f) => `!${f}`)], base: TRAVEL_DIR }),
+  schema: ({ image }) => z.object({
+    title: z.string(),
+    description: z.string(),
+    topic: z.enum(['eat', 'see', 'around']),     // 글 종류. 이름은 src/lib/travel.ts의 TOPICS
+    area: z.string(),                            // 동네 이름. 글 머리와 대표 이미지에 보인다
+    pubDate: z.coerce.date(),
+    checked: z.coerce.date(),                    // 메뉴·영업시간·예약 규칙을 마지막으로 확인한 날
+    updatedDate: z.coerce.date().optional(),
+    draft: z.boolean().default(false),
+    cover: image().optional(),                   // 코너 첫 화면의 모음 글 사진
+    coverAlt: z.string().optional(),
+    corrections: z.array(z.object({ date: z.coerce.date(), text: z.string() })).optional(),
+  }),
+});
+
+export const collections = { blog, terms, travel };

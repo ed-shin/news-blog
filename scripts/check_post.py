@@ -464,6 +464,36 @@ def check_term(fm, body):
     check_readability(body)
 
 
+# 이용 조건이 확인된 사진만 싣는다. 설명 줄에 라이선스 이름이 있어야 한다
+PHOTO_LICENSE = re.compile(r"KOGL Type [1-4]|CC BY|CC0|Public domain", re.I)
+RECHECK_DAYS = 90   # 글 끝에 "90일마다 다시 확인한다"고 적는다
+
+
+def check_travel(fm, body):
+    """여행 코너 글(src/content/travel). 사진 이용 조건, 근거 링크, 확인 날짜를 본다."""
+    for k in ("title", "description", "topic", "area", "pubDate", "checked"):
+        if not fm.get(k):
+            err(f"여행 글 frontmatter에 {k}가 없다")
+    draft = str(fm.get("draft")).lower() == "true"
+    for alt, path, caption in re.findall(r"^!\[([^\]]*)\]\(([^)]+)\)\n?(.*)$", body, re.M):
+        if not alt:
+            err(f"사진에 대체 글(alt)이 없다 → {path}")
+        if not PHOTO_LICENSE.search(caption):
+            # 저장소가 공개라 초안이라도 커밋하면 사진이 공개된다
+            (warn if draft else err)(f"사진 이용 조건이 설명에 없다. 확인하기 전에는 커밋하지 않는다 → {path}")
+        # 변경 금지 사진은 이름에 .original.이 있어야 빌드가 원본 그대로 내보낸다(src/lib/image-service.mjs)
+        if re.search(r"KOGL Type [34]|CC BY(-NC)?-ND", caption, re.I) and ".original." not in path:
+            err(f"변경 금지 사진이다. 파일 이름을 이름.original.jpg로 둔다 → {path}")
+    if ".original." in str(fm.get("cover", "")):
+        err("변경 금지 사진은 대표 사진(cover)으로 쓰지 않는다. 첫 화면 카드가 사진을 잘라 보여 준다")
+    if fm.get("checked") and (date.today() - date.fromisoformat(str(fm["checked"])[:10])).days > RECHECK_DAYS:
+        warn(f"마지막 확인이 {RECHECK_DAYS}일을 넘었다 → {fm['checked']}")
+    for url in re.findall(r"\]\((https?://[^)]+)\)", body):
+        # 식당 홈페이지나 예약 사이트 첫 화면은 독자가 찾아갈 곳이라 첫 화면 규칙을 쓰지 않는다
+        if urlparse(url).path not in ("", "/"):
+            check_url(url, "본문")
+
+
 def check_links_only(body):
     """주간·기획처럼 섹션이 자유로운 글에 쓰는 검사. 링크 규칙만 본다."""
     for m in re.finditer(r"\[[^\]]+\]\((https?://[^)]+)\)", body):
@@ -691,6 +721,9 @@ def main():
         check_links_only(body)
         fm = None  # 아래 글 검사는 건너뛴다
         pub = None
+    if fm and "/content/travel/" in sys.argv[1].replace("\\", "/"):
+        check_travel(fm, body)
+        fm = None
     if fm:
         pub = check_frontmatter(fm)
         tags = fm.get("tags")
