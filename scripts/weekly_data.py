@@ -105,7 +105,13 @@ def collect(monday):
     series['us10y'] = [fred.get(d.isoformat()) for d in days]
     late = [d for d, v in zip(days, series['us10y']) if v is None and d.isoformat() > max(fred, default='')]
     if late:                                # FRED에 아직 안 올라온 날 → 재무부 자료로 채운다
-        tsy = official.treasury_10y(late[-1].year)
+        # 해를 넘기는 주(12/28~1/1)는 두 해의 자료를 읽는다. 새해 자료가 아직 없으면(404) 그해는 건너뛴다(2027-01-02)
+        tsy = {}
+        for year in sorted({d.year for d in late}):
+            try:
+                tsy.update(official.treasury_10y(year))
+            except Exception as e:
+                print(f'주의: 미 재무부 {year}년 자료를 읽지 못했다({e})', file=sys.stderr)
         for i, d in enumerate(days):
             if d in late and tsy.get(d) is not None:
                 series['us10y'][i] = tsy[d]
